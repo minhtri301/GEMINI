@@ -1,0 +1,45 @@
+def draw_info_overlay_bottom_left(img, info_dict, title="EME Platform Information",
+                                      font=cv2.FONT_HERSHEY_SIMPLEX, font_scale=0.6, text_color=(255, 255, 255),
+                                      bg_color=(0, 0, 0), thickness=1, padding=10, line_spacing=6, margin_bottom=20,
+                                      margin_left=20, transparency=0.5  # 0.0: fully transparent, 1.0: fully opaque
+                                      ):
+        """
+        Draw an overlay box with title and key-value information at bottom-left of the image.
+
+        Args:
+            img: Input image (modified in-place)
+            info_dict: Dictionary of info, e.g. {"Time": "...", "Object count": "..."}
+            title: Title text
+            font: Font used for text
+            font_scale: Size of font
+            text_color: BGR color of text
+            bg_color: BGR color of background
+            thickness: Text thickness
+            padding: Padding inside the overlay box
+            line_spacing: Spacing between lines
+            margin_bottom: Margin from bottom of image
+            margin_left: Margin from left of image
+            transparency: 0.0 to 1.0, for background box
+        """
+        lines = [title] + [f"{key}: {value}" for key, value in info_dict.items()]
+        sizes = [cv2.getTextSize(line, font, font_scale, thickness)[0] for line in lines]
+        max_width = max(w for w, h in sizes)
+        line_height = sizes[0][1]
+        total_height = len(lines) * line_height + (len(lines) - 1) * line_spacing
+
+        # Calculate box position
+        x = margin_left
+        y = img.shape[0] - margin_bottom  # start from bottom
+        top_left = (x - padding, y - total_height - padding)
+        bottom_right = (x + max_width + padding, y + padding)
+
+        # Create overlay and blend with background
+        overlay = img.copy()
+        cv2.rectangle(overlay, top_left, bottom_right, bg_color, -1)
+        cv2.addWeighted(overlay, transparency, img, 1 - transparency, 0, img)
+
+        # Draw text
+        current_y = y
+        for line in lines[::-1]:  # bottom-up
+            cv2.putText(img, line, (x, current_y), font, font_scale, text_color, thickness, cv2.LINE_AA)
+            current_y -= (line_height + line_spacing)
